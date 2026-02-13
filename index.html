@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>HIS Academy Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body{
+      font-family: Arial;
+      background:#0a0a0a;
+      color:white;
+      text-align:center;
+      padding:40px;
+    }
+    input, button{
+      padding:12px;
+      margin:10px;
+      width:250px;
+      border-radius:6px;
+      border:none;
+    }
+    button{
+      background:#e10600;
+      color:white;
+      font-weight:bold;
+    }
+  </style>
+</head>
+<body>
+
+<h2>HIS Academy Student Login</h2>
+
+<input type="text" id="phone" placeholder="+91XXXXXXXXXX">
+<br>
+<button id="sendBtn">Send OTP</button>
+
+<br>
+
+<input type="text" id="otp" placeholder="Enter OTP">
+<br>
+<button id="verifyBtn">Verify OTP</button>
+
+<div id="recaptcha-container"></div>
+<p id="message"></p>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// 🔥 Your Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyArfIujmtA2sv6M7Mjpew1I0L1oQbtjeoA",
+  authDomain: "his-academy-portal.firebaseapp.com",
+  projectId: "his-academy-portal",
+  storageBucket: "his-academy-portal.firebasestorage.app",
+  messagingSenderId: "731331595717",
+  appId: "1:731331595717:web:037697420cbdbbe4efcfac"
+};
+
+// Initialize
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+  size: 'normal'
+});
+
+let confirmationResult;
+
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  const phone = document.getElementById("phone").value;
+
+  try {
+    confirmationResult = await signInWithPhoneNumber(auth, phone, window.recaptchaVerifier);
+    document.getElementById("message").innerText = "OTP Sent Successfully";
+  } catch (error) {
+    document.getElementById("message").innerText = error.message;
+  }
+});
+
+document.getElementById("verifyBtn").addEventListener("click", async () => {
+  const otp = document.getElementById("otp").value;
+
+  try {
+    const result = await confirmationResult.confirm(otp);
+    const user = result.user;
+    const phone = user.phoneNumber.replace("+91","");
+
+    const userDoc = await getDoc(doc(db, "users", phone));
+
+    if (userDoc.exists() && userDoc.data().paid === true) {
+      window.location.href = "dashboard.html";
+    } else {
+      document.getElementById("message").innerText =
+        "Payment not found. Please complete Razorpay payment.";
+    }
+
+  } catch (error) {
+    document.getElementById("message").innerText = "Invalid OTP";
+  }
+});
+
+</script>
+
+</body>
+</html>
